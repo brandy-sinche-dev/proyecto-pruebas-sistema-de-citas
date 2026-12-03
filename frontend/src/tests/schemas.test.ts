@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, appointmentSchema } from '@/schemas'
+import { appointmentSchema, loginSchema, registerSchema } from '@/schemas'
 
 describe('loginSchema', () => {
   it('es obligatorio el usuario', () => {
@@ -17,6 +17,55 @@ describe('loginSchema', () => {
 
   it('acepta credenciales válidas', () => {
     expect(loginSchema.safeParse({ username: 'admin', password: 'demo123' }).success).toBe(true)
+  })
+})
+
+describe('registerSchema', () => {
+  const validRegistration = {
+    firstName: 'María',
+    lastName: 'López',
+    email: 'maria.lopez@example.com',
+    username: 'maria.lopez',
+    password: 'Secreto1',
+    confirmPassword: 'Secreto1',
+  }
+
+  it('acepta datos válidos', () => {
+    expect(registerSchema.safeParse(validRegistration).success).toBe(true)
+  })
+
+  it('rechaza contraseña corta', () => {
+    const result = registerSchema.safeParse({
+      ...validRegistration,
+      password: 'Ab1',
+      confirmPassword: 'Ab1',
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === 'password')).toBe(true)
+    }
+  })
+
+  it('rechaza correo inválido', () => {
+    const result = registerSchema.safeParse({
+      ...validRegistration,
+      email: 'correo-invalido',
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === 'email')).toBe(true)
+    }
+  })
+
+  it('rechaza confirmación distinta', () => {
+    const result = registerSchema.safeParse({
+      ...validRegistration,
+      confirmPassword: 'Secreto2',
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === 'confirmPassword')).toBe(true)
+    }
   })
 })
 
