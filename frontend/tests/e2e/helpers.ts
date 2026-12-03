@@ -45,14 +45,21 @@ export async function findAvailableSlot(page: Page): Promise<boolean> {
       return conHorarios || (await sinHorarios.isVisible());
     }).toBe(true);
 
-    if ((await hora.locator('option').count()) <= 1) continue;
+    const opciones = hora.locator('option');
+    const total = await opciones.count();
+    if (total <= 1) continue;
 
-    const primeraHora = await hora.locator('option').nth(1).getAttribute('value');
-    if (!primeraHora) continue;
+    for (let i = 1; i < total; i++) {
+      const value = await opciones.nth(i).getAttribute('value');
+      if (!value) continue;
 
-    await hora.selectOption(primeraHora);
-    await expect(hora).toHaveValue(primeraHora);
-    return true;
+      const inicio = new Date(`${fechaTexto}T${value}:00`);
+      if (inicio.getTime() <= Date.now() + 60_000) continue;
+
+      await hora.selectOption(value);
+      await expect(hora).toHaveValue(value);
+      return true;
+    }
   }
 
   return false;
