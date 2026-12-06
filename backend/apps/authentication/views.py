@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -13,7 +14,7 @@ from apps.patients.services import create_patient_profile
 from apps.users.serializers import UserSerializer
 
 from .serializers import LoginResponseSerializer, LoginSerializer, RegisterSerializer
-from .services import blacklist_refresh_token, database_is_healthy
+from .services import blacklist_refresh_token, database_is_healthy, is_refresh_token_blacklisted
 
 
 class RegisterView(APIView):
@@ -31,6 +32,8 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     @extend_schema(request=LoginSerializer, responses={200: LoginResponseSerializer})
     def post(self, request):
@@ -57,7 +60,13 @@ class LogoutView(APIView):
 
 
 class RefreshView(TokenRefreshView):
-    """POST /auth/refresh/ con `{refresh}` — implementado por SimpleJWT."""
+    """POST /auth/refresh/ con `{refresh}`. Rechaza tokens en blacklist (logout)."""
+
+    def post(self, request, *args, **kwargs):
+        refresh = request.data.get("refresh")
+        if refresh and is_refresh_token_blacklisted(refresh):
+            return Response({"detail": "Token revocado."}, status=status.HTTP_401_UNAUTHORIZED)
+        return super().post(request, *args, **kwargs)
 
 
 class HealthView(APIView):

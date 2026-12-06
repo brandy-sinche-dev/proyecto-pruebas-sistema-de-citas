@@ -3,6 +3,7 @@
 import datetime
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.users.choices import AppointmentStatus
@@ -115,16 +116,22 @@ def _notify_transition(appointment: Appointment, target: str, actor=None) -> Non
 
 
 def next_appointment_code(date_: datetime.date) -> str:
+    """Genera código secuencial por año. La unicidad final la garantiza la BD + reintento."""
     from django.db.models import Max
 
-    last = Appointment.objects.aggregate(max_code=Max("code"))["max_code"]
+    prefix = f"CIT-{date_.year}-"
+    last = Appointment.objects.filter(code__startswith=prefix).aggregate(max_code=Max("code"))["max_code"]
     seq = 1
-    if last and last.startswith("CIT-"):
+    if last:
         try:
             seq = int(last.split("-")[-1]) + 1
         except ValueError:
-            seq = 1
-    return f"CIT-{date_.year}-{seq:04d}"
+            seq = Appointment.objects.filter(code__startswith=prefix).count() + 1
+    candidate = f"{prefix}{seq:04d}"
+    while Appointment.objects.filter(code=candidate).exists():
+        seq += 1
+        candidate = f"{prefix}{seq:04d}"
+    return candidate
 
 
 def next_teleconsult_code(date_: datetime.date) -> str:
@@ -140,6 +147,17 @@ def next_teleconsult_code(date_: datetime.date) -> str:
         except ValueError:
             seq = 1
     return f"TEL-{date_.year}-{seq:04d}"
+
+
+def _conflict_message(exc: IntegrityError) -> str:
+    msg = str(exc).lower()
+    if "uniq_active_doctor_slot" in msg:
+        return "El médico ya tiene una cita en ese horario."
+    if "uniq_active_patient_slot" in msg:
+        return "El paciente ya tiene una cita a esa hora."
+    if "code" in msg or "appointments_appointment.code" in msg:
+        return "No se pudo generar el código de la cita."
+    return "No se pudo reservar la cita por conflicto de horario."
 
 
 def create_appointment(
@@ -165,21 +183,33 @@ def create_appointment(
 
     duration = datetime.timedelta(minutes=getattr(settings, "CONSULTATION_DURATION_MINUTES", 30))
     end_time = (datetime.datetime.combine(date_, start_time) + duration).time()
-    validate_schedule(date_, start_time, end_time, patient=patient, doctor=doctor)
 
-    appointment = Appointment.objects.create(
-        patient=patient,
-        doctor=doctor,
-        specialty=specialty,
-        date=date_,
-        start_time=start_time,
-        end_time=end_time,
-        reason=reason,
-        box=doctor.box,
-        status=AppointmentStatus.PENDING.value,
-        teleconsult=teleconsult,
-        teleconsult_link=next_teleconsult_code(date_) if teleconsult else "",
-    )
+    last_error = None
+    for attempt in range(3):
+        try:
+            with transaction.atomic():
+                validate_schedule(date_, start_time, end_time, patient=patient, doctor=doctor)
+                appointment = Appointment.objects.create(
+                    patient=patient,
+                    doctor=doctor,
+                    specialty=specialty,
+                    date=date_,
+                    start_time=start_time,
+                    end_time=end_time,
+                    reason=reason,
+                    box=doctor.box,
+                    status=AppointmentStatus.PENDING.value,
+                    teleconsult=teleconsult,
+                    teleconsult_link=next_teleconsult_code(date_) if teleconsult else "",
+                )
+            break
+        except IntegrityError as exc:
+            last_error = exc
+            if "code" in str(exc).lower() and attempt < 2:
+                continue
+            raise AppointmentValidationError(_conflict_message(exc)) from exc
+    else:
+        raise AppointmentValidationError("No se pudo generar un código de cita único.") from last_error
 
     from apps.notifications.services import notify_user
 

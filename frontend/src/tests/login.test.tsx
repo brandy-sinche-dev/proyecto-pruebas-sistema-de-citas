@@ -41,15 +41,15 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
     expect(await screen.findByText('El usuario es obligatorio')).toBeInTheDocument()
-    expect(screen.getByText('La contraseña debe tener al menos 6 caracteres')).toBeInTheDocument()
+    expect(screen.getByText('La contraseña debe tener al menos 8 caracteres')).toBeInTheDocument()
   })
 
   it('resalta un error ante credenciales inválidas', async () => {
     const user = userEvent.setup()
     renderWithProviders()
 
-    await user.type(screen.getByLabelText('Usuario'), 'usuario.invalido')
-    await user.type(screen.getByLabelText('Contraseña'), 'demo123')
+    await user.type(screen.getByLabelText('Usuario o correo'), 'usuario.invalido')
+    await user.type(screen.getByLabelText('Contraseña'), 'demo12345')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
     expect(await screen.findByText('Credenciales inválidas')).toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup()
     renderWithProviders()
 
-    await user.type(screen.getByLabelText('Usuario'), 'admin')
+    await user.type(screen.getByLabelText('Usuario o correo'), 'admin')
     await user.type(screen.getByLabelText('Contraseña'), 'ClinicaAngry1')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 

@@ -37,14 +37,29 @@ class TestRegister:
         assert PatientProfile.objects.filter(user__username="ana").exists()
 
     def test_register_rejects_weak_password(self, api_client):
+        # Menos de 8 caracteres -> falla por longitud (política unificada: mínimo 8)
         response = api_client.post(
             "/api/v1/auth/register/",
-            {"firstName": "Ana", "lastName": "Perú", "email": "ana@mail.com", "username": "ana", "password": "123456"},
+            {"firstName": "Ana", "lastName": "Peru", "email": "ana@mail.com", "username": "ana", "password": "Abc12"},
             format="json",
         )
         assert response.status_code == 400
-        assert "fieldErrors" in response.data or "password" in response.data.get("fieldErrors", {})
-        assert "mayúscula" in str(response.data["fieldErrors"]["password"])
+        assert "password" in response.data.get("fieldErrors", {})
+
+    def test_register_rejects_password_without_uppercase(self, api_client):
+        response = api_client.post(
+            "/api/v1/auth/register/",
+            {
+                "firstName": "Ana",
+                "lastName": "Peru",
+                "email": "ana2@mail.com",
+                "username": "ana2",
+                "password": "secreto12",
+            },
+            format="json",
+        )
+        assert response.status_code == 400
+        assert "may" in str(response.data["fieldErrors"]["password"]).lower()
 
     def test_register_duplicate_email(self, api_client):
         from apps.tests.factories import UserFactory
@@ -118,6 +133,56 @@ class TestRefreshAndLogout:
         refresh = login.data["refresh"]
         response = api_client.post("/api/v1/auth/logout/", {"refresh": refresh}, format="json")
         assert response.status_code == 204
+
+    def test_refresh_token_reuse_after_logout_rejected(self, api_client):
+        """VULN-01 / SG-05 / RG-10: refresh revocado no debe emitir nuevo access."""
+        admin = AdminFactory()
+        login = api_client.post(
+            "/api/v1/auth/login/",
+            {"username": admin.username, "password": "ClinicaAngry1"},
+            format="json",
+        )
+        refresh = login.data["refresh"]
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+        logout = api_client.post("/api/v1/auth/logout/", {"refresh": refresh}, format="json")
+        assert logout.status_code == 204
+
+        response = api_client.post("/api/v1/auth/refresh/", {"refresh": refresh}, format="json")
+        assert response.status_code == 401
+
+
+class TestLoginThrottling:
+    def test_login_rate_limited_returns_429(self, api_client):
+        """VULN-03 / SG-04: límite de intentos en login."""
+        from django.core.cache import cache
+        from rest_framework.throttling import ScopedRateThrottle
+
+        from apps.authentication.views import LoginView
+
+        class TightLoginThrottle(ScopedRateThrottle):
+            scope = "login"
+            def get_rate(self):
+                return "3/min"
+
+        cache.clear()
+        original = LoginView.throttle_classes
+        LoginView.throttle_classes = [TightLoginThrottle]
+        try:
+            for _ in range(3):
+                api_client.post(
+                    "/api/v1/auth/login/",
+                    {"username": "nouser", "password": "badpass1"},
+                    format="json",
+                )
+            response = api_client.post(
+                "/api/v1/auth/login/",
+                {"username": "nouser", "password": "badpass1"},
+                format="json",
+            )
+            assert response.status_code == 429
+        finally:
+            LoginView.throttle_classes = original
+            cache.clear()
 
 
 class TestErrorFormat:

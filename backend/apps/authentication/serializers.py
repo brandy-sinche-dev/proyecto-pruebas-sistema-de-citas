@@ -22,7 +22,7 @@ class RegisterSerializer(serializers.Serializer):
     lastName = serializers.CharField(max_length=150)
     email = serializers.EmailField()
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(write_only=True, min_length=6)
+    password = serializers.CharField(write_only=True, min_length=8)
 
     def validate_email(self, value: str) -> str:
         if email_taken(value):

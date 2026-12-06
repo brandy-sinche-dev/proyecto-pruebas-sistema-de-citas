@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useMutations, useNotifications } from '@/hooks/queries'
-import { roleLabels } from './navigation'
+import { roleLabels, roleNav } from './navigation'
 import { Avatar } from '@/components/ui/Avatar'
 import { formatDateTime } from '@/lib/utils'
 
@@ -31,6 +31,7 @@ export function Header({ portal }: { portal: string }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const { data: notifications, isLoading } = useNotifications(Boolean(user))
   const { markNotificationRead } = useMutations()
@@ -65,6 +66,15 @@ export function Header({ portal }: { portal: string }) {
   return (
     <header className="fixed left-0 right-0 top-0 z-50 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/90 px-4 shadow-header backdrop-blur-xl md:px-6">
       <div className="flex min-w-max items-center gap-3">
+        <button
+          type="button"
+          className="inline-flex items-center justify-center rounded-lg p-2 text-on-surface-variant hover:bg-surface-container md:hidden"
+          aria-label={mobileNavOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((v) => !v)}
+        >
+          <span className="material-symbols-outlined text-xl">{mobileNavOpen ? 'close' : 'menu'}</span>
+        </button>
         <div className="flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-display text-lg font-bold text-on-primary">
             A
@@ -194,9 +204,21 @@ export function Header({ portal }: { portal: string }) {
           title="Cerrar sesión"
         >
           <span className="material-symbols-outlined text-base">logout</span>
-          <span className="hidden md:inline">Salir</span>
+          <span>Salir</span>
         </button>
       </div>
+      {mobileNavOpen && (
+        <div className="absolute left-0 top-16 z-50 w-full border-b border-slate-200 bg-white p-4 shadow-header md:hidden">
+          <nav aria-label="Navegación móvil" className="flex flex-col gap-1">
+            {roleNav[user.role].map((item) => (
+              <a key={item.to} className="rounded-lg px-3 py-2 text-sm font-medium text-on-surface hover:bg-surface" href={item.to} onClick={() => setMobileNavOpen(false)}>
+                {item.label}
+              </a>
+            ))}
+            <button type="button" className="mt-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-danger-700 hover:bg-danger-50" onClick={() => { setMobileNavOpen(false); handleLogout(); }}>Cerrar sesión</button>
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

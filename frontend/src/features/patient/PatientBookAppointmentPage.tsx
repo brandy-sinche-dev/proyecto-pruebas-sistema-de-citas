@@ -191,12 +191,16 @@ export function PatientBookAppointmentPage() {
           <Card className="p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Fecha" type="date" min={new Date().toISOString().split('T')[0]} error={errors.date?.message} {...register('date')} />
-              <Select label="Hora disponible" error={errors.startTime?.message} disabled={!date} {...register('startTime')} onChange={(e) => setValue('startTime', e.target.value)}>
-                <option value="">{date ? 'Elige una hora…' : 'Primero selecciona fecha'}</option>
-                {availableTimes.map((t) => (
-                  <option key={t} value={t}>{t} h</option>
-                ))}
-              </Select>
+<div>
+                <Select label="Hora disponible" error={errors.startTime?.message} disabled={!date} {...register('startTime')} onChange={(e) => setValue('startTime', e.target.value)}>
+                  <option value="">{date ? 'Elige una hora' : 'Primero selecciona fecha'}</option>
+                  {availableTimes.map((t) => (
+                    <option key={t} value={t}>{t} h</option>
+                  ))}
+                </Select>
+                {!date && <p className="mt-1 text-xs text-on-surface-variant">Primero selecciona fecha para ver horarios disponibles.</p>}
+                {errors.startTime?.message && <p className="mt-1 text-xs text-danger-700">{errors.startTime.message}</p>}
+              </div>
             </div>
             {availableTimes.length === 0 && date && (
               <p className="mt-3 rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">
@@ -224,6 +228,10 @@ export function PatientBookAppointmentPage() {
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider text-outline">Box</dt>
                 <dd className="mt-1 tabular text-on-surface">{selectedDoctor?.box ?? 'Por asignar'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-semibold uppercase tracking-wider text-outline">Motivo</dt>
+                <dd className="mt-1 text-on-surface">{watch('reason')?.trim() || 'Sin motivo indicado'}</dd>
               </div>
             </dl>
             <div className="mt-4">

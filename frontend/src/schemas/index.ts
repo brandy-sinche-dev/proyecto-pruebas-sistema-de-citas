@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const loginSchema = z.object({
   username: z.string().min(1, 'El usuario es obligatorio'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
 })
 
 export type LoginFormValues = z.infer<typeof loginSchema>
@@ -15,7 +15,7 @@ export const registerSchema = z
     username: z.string().min(3, 'El usuario debe tener al menos 3 caracteres'),
     password: z
       .string()
-      .min(6, 'La contraseña debe tener al menos 6 caracteres')
+      .min(8, 'La contraseña debe tener al menos 8 caracteres')
       .regex(/[A-Z]/, 'Debe incluir una letra mayúscula')
       .regex(/[0-9]/, 'Debe incluir un número'),
     confirmPassword: z.string(),
