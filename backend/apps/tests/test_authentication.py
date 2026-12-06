@@ -49,7 +49,13 @@ class TestRegister:
     def test_register_rejects_password_without_uppercase(self, api_client):
         response = api_client.post(
             "/api/v1/auth/register/",
-            {"firstName": "Ana", "lastName": "Peru", "email": "ana2@mail.com", "username": "ana2", "password": "secreto12"},
+            {
+                "firstName": "Ana",
+                "lastName": "Peru",
+                "email": "ana2@mail.com",
+                "username": "ana2",
+                "password": "secreto12",
+            },
             format="json",
         )
         assert response.status_code == 400
