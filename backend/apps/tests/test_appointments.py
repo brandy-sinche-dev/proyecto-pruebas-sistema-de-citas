@@ -214,3 +214,58 @@ class TestAppointmentTransitions:
         client = auth_client(setup["patient"].user)
         response = client.post(f"/api/v1/appointments/{pending_appointment.id}/confirm/", format="json")
         assert response.status_code == 403
+
+
+@pytest.mark.django_db(transaction=True)
+class TestAppointmentConcurrency:
+    def test_concurrent_double_booking_only_one_succeeds(self):
+        """INC-02/RBN-3: 20 intentos concurrentes mismo médico/slot => solo 1 cita creada."""
+        import threading
+
+        from django.db import close_old_connections, connection
+
+        if connection.vendor == "sqlite":
+            pytest.skip("Concurrencia real se retesta en PostgreSQL; SQLite bloquea escrituras concurrentes.")
+
+        from apps.appointments.services import create_appointment
+        from apps.tests.factories import AvailabilityFactory, DoctorProfileFactory, PatientProfileFactory
+
+        doctor = DoctorProfileFactory()
+        avail = AvailabilityFactory(doctor=doctor, date=timezone.localdate() + datetime.timedelta(days=5))
+        results = []
+        errors = []
+        lock = threading.Lock()
+
+        def worker(i):
+            close_old_connections()
+            try:
+                patient = PatientProfileFactory()
+                appt = create_appointment(
+                    patient_id=patient.user_id,
+                    doctor_id=doctor.user_id,
+                    specialty_id=doctor.specialty_id,
+                    date_=avail.date,
+                    start_time=datetime.time(9, 0),
+                    reason=f"concurrente {i}",
+                )
+                with lock:
+                    results.append(appt.id)
+            except Exception as exc:
+                with lock:
+                    errors.append(str(exc))
+            finally:
+                close_old_connections()
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        from apps.appointments.models import Appointment
+        created = Appointment.objects.filter(
+            doctor=doctor, date=avail.date, start_time=datetime.time(9, 0)
+        ).exclude(status="CANCELLED").count()
+        assert len(results) == 1, f"esperaba 1 éxito, obtuve {len(results)}; errores={errors[:3]}"
+        assert created == 1
+        assert len(errors) == 19

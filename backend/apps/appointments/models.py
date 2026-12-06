@@ -35,6 +35,18 @@ class Appointment(models.Model):
             models.Index(fields=["patient", "date"]),
             models.Index(fields=["status"]),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["doctor", "date", "start_time"],
+                condition=models.Q(status__in=["PENDING", "CONFIRMED", "CHECKED_IN", "COMPLETED", "NO_SHOW"]),
+                name="uniq_active_doctor_slot",
+            ),
+            models.UniqueConstraint(
+                fields=["patient", "date", "start_time"],
+                condition=models.Q(status__in=["PENDING", "CONFIRMED", "CHECKED_IN", "COMPLETED", "NO_SHOW"]),
+                name="uniq_active_patient_slot",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.code} {self.patient.user.full_name} @ {self.doctor.user.full_name}"
