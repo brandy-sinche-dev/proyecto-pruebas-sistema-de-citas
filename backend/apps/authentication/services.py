@@ -60,6 +60,12 @@ def create_patient_account(data: dict) -> AbstractUser:
     return user
 
 
+def is_refresh_token_blacklisted(refresh_token: str) -> bool:
+    if not refresh_token:
+        return False
+    return BlacklistedToken.objects.filter(token=refresh_token).exists()
+
+
 def blacklist_refresh_token(refresh_token: str) -> None:
     if not refresh_token:
         return
@@ -67,11 +73,12 @@ def blacklist_refresh_token(refresh_token: str) -> None:
 
     try:
         token = RefreshToken(refresh_token)
-        BlacklistedToken.objects.create(
+        BlacklistedToken.objects.get_or_create(
             token=str(token),
-            expires_at=timezone.now() + timezone.timedelta(days=7),
+            defaults={"expires_at": timezone.now() + timezone.timedelta(days=7)},
         )
     except Exception:
+        # Token inválido o ya expirado: no se registra, pero tampoco se acepta.
         pass
 
 

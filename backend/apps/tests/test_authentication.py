@@ -119,6 +119,22 @@ class TestRefreshAndLogout:
         response = api_client.post("/api/v1/auth/logout/", {"refresh": refresh}, format="json")
         assert response.status_code == 204
 
+    def test_refresh_token_reuse_after_logout_rejected(self, api_client):
+        """VULN-01 / SG-05 / RG-10: refresh revocado no debe emitir nuevo access."""
+        admin = AdminFactory()
+        login = api_client.post(
+            "/api/v1/auth/login/",
+            {"username": admin.username, "password": "ClinicaAngry1"},
+            format="json",
+        )
+        refresh = login.data["refresh"]
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+        logout = api_client.post("/api/v1/auth/logout/", {"refresh": refresh}, format="json")
+        assert logout.status_code == 204
+
+        response = api_client.post("/api/v1/auth/refresh/", {"refresh": refresh}, format="json")
+        assert response.status_code == 401
+
 
 class TestErrorFormat:
     def test_validation_error_shape(self, api_client):
