@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+﻿import { describe, expect, it } from 'vitest'
 import { appointmentSchema, loginSchema, registerSchema } from '@/schemas'
 
 describe('loginSchema', () => {
@@ -10,12 +10,12 @@ describe('loginSchema', () => {
     }
   })
 
-  it('rechaza contraseña menor a 6 caracteres', () => {
+  it('rechaza contrasena menor a 8 caracteres', () => {
     const result = loginSchema.safeParse({ username: 'admin', password: '1234567' })
     expect(result.success).toBe(false)
   })
 
-  it('acepta credenciales válidas', () => {
+  it('acepta credenciales validas', () => {
     expect(loginSchema.safeParse({ username: 'admin', password: 'demo1234' }).success).toBe(true)
   })
 })
@@ -30,11 +30,11 @@ describe('registerSchema', () => {
     confirmPassword: 'Secreto1',
   }
 
-  it('acepta datos válidos', () => {
+  it('acepta datos validos', () => {
     expect(registerSchema.safeParse(validRegistration).success).toBe(true)
   })
 
-  it('rechaza contraseña corta', () => {
+  it('rechaza contrasena corta', () => {
     const result = registerSchema.safeParse({
       ...validRegistration,
       password: 'Ab1',
@@ -46,7 +46,12 @@ describe('registerSchema', () => {
     }
   })
 
-  it('rechaza correo inválido', () => {
+  it('rechaza contrasena sin mayuscula o numero', () => {
+    expect(registerSchema.safeParse({ ...validRegistration, password: 'secreto1', confirmPassword: 'secreto1' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...validRegistration, password: 'Secretoo', confirmPassword: 'Secretoo' }).success).toBe(false)
+  })
+
+  it('rechaza correo invalido', () => {
     const result = registerSchema.safeParse({
       ...validRegistration,
       email: 'correo-invalido',
@@ -57,7 +62,7 @@ describe('registerSchema', () => {
     }
   })
 
-  it('rechaza confirmación distinta', () => {
+  it('rechaza confirmacion distinta', () => {
     const result = registerSchema.safeParse({
       ...validRegistration,
       confirmPassword: 'Secreto2',
@@ -85,7 +90,7 @@ describe('appointmentSchema', () => {
     }
   })
 
-  it('convierte ids string en números (coerce)', () => {
+  it('convierte ids string en numeros (coerce)', () => {
     const future = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
     const date = future.toISOString().split('T')[0]
     const result = appointmentSchema.safeParse({
