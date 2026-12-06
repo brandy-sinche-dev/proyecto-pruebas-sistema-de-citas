@@ -136,6 +136,40 @@ class TestRefreshAndLogout:
         assert response.status_code == 401
 
 
+class TestLoginThrottling:
+    def test_login_rate_limited_returns_429(self, api_client):
+        """VULN-03 / SG-04: límite de intentos en login."""
+        from django.core.cache import cache
+        from rest_framework.throttling import ScopedRateThrottle
+
+        from apps.authentication.views import LoginView
+
+        class TightLoginThrottle(ScopedRateThrottle):
+            scope = "login"
+            def get_rate(self):
+                return "3/min"
+
+        cache.clear()
+        original = LoginView.throttle_classes
+        LoginView.throttle_classes = [TightLoginThrottle]
+        try:
+            for _ in range(3):
+                api_client.post(
+                    "/api/v1/auth/login/",
+                    {"username": "nouser", "password": "badpass1"},
+                    format="json",
+                )
+            response = api_client.post(
+                "/api/v1/auth/login/",
+                {"username": "nouser", "password": "badpass1"},
+                format="json",
+            )
+            assert response.status_code == 429
+        finally:
+            LoginView.throttle_classes = original
+            cache.clear()
+
+
 class TestErrorFormat:
     def test_validation_error_shape(self, api_client):
         response = api_client.post("/api/v1/auth/login/", {"username": "", "password": ""}, format="json")
