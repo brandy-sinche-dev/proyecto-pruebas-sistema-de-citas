@@ -146,7 +146,7 @@ jobs:
       - name: Migraciones
         run: uv run python manage.py migrate --noinput
       - name: Test concurrencia INC-02 (20 simultaneas, 1 exito)
-        run: uv run pytest apps/tests/test_appointments.py -k concurrent_double_booking_only_one_succeeds -v
+        run: uv run pytest apps/tests/test_appointments.py -k concurrent_double_booking_only_one_succeeds -v --no-cov
 
   e2e:
     name: E2E (Playwright + Chromium)
