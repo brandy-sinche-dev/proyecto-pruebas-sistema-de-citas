@@ -1,4 +1,4 @@
-# Carpetas de trabajo del proyecto (no subir)
+﻿# Carpetas de trabajo del proyecto (no subir)
 skills/
 interfaces/
 
@@ -7,6 +7,8 @@ node_modules/
 dist/
 build/
 coverage/
+!reports/coverage/
+!reports/coverage/**
 *.local
 # .env del frontend (local no se sube)
 .env.local
