@@ -80,8 +80,8 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-4" noValidate>
             <Input
-              label="Usuario"
-              placeholder="nombre.usuario"
+              label="Usuario o correo"
+              placeholder="usuario@correo.com"
               autoComplete="username"
               error={errors.username?.message}
               {...register('username')}

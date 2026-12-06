@@ -48,7 +48,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup()
     renderWithProviders()
 
-    await user.type(screen.getByLabelText('Usuario'), 'usuario.invalido')
+    await user.type(screen.getByLabelText('Usuario o correo'), 'usuario.invalido')
     await user.type(screen.getByLabelText('Contraseña'), 'demo12345')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
@@ -59,7 +59,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup()
     renderWithProviders()
 
-    await user.type(screen.getByLabelText('Usuario'), 'admin')
+    await user.type(screen.getByLabelText('Usuario o correo'), 'admin')
     await user.type(screen.getByLabelText('Contraseña'), 'ClinicaAngry1')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 

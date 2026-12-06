@@ -19,7 +19,7 @@ export function ReceptionDashboardPage() {
   const { pending: pendingTransition, error: transitionError, ask, close, confirm } = useTransitionConfirm(updateStatus)
   const [query, setQuery] = useState('')
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
   const todayAppointments = (appointments ?? [])
     .filter((a) => a.date === today)
     .sort((a, b) => a.startTime.localeCompare(b.startTime))

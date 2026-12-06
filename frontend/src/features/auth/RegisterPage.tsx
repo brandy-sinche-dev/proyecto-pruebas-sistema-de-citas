@@ -19,7 +19,7 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { password: 'Clave123', confirmPassword: 'Clave123' },
+    defaultValues: { password: '', confirmPassword: '' },
   })
 
   if (isAuthenticated) return <Navigate to="/" replace />
