@@ -3,7 +3,7 @@ import { appointmentSchema, loginSchema, registerSchema } from '@/schemas'
 
 describe('loginSchema', () => {
   it('es obligatorio el usuario', () => {
-    const result = loginSchema.safeParse({ username: '', password: 'demo123' })
+    const result = loginSchema.safeParse({ username: '', password: 'demo1234' })
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.issues.some((i) => i.path[0] === 'username')).toBe(true)
@@ -11,12 +11,12 @@ describe('loginSchema', () => {
   })
 
   it('rechaza contraseña menor a 6 caracteres', () => {
-    const result = loginSchema.safeParse({ username: 'admin', password: '12345' })
+    const result = loginSchema.safeParse({ username: 'admin', password: '1234567' })
     expect(result.success).toBe(false)
   })
 
   it('acepta credenciales válidas', () => {
-    expect(loginSchema.safeParse({ username: 'admin', password: 'demo123' }).success).toBe(true)
+    expect(loginSchema.safeParse({ username: 'admin', password: 'demo1234' }).success).toBe(true)
   })
 })
 

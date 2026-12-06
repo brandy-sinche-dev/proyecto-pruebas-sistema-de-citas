@@ -37,14 +37,23 @@ class TestRegister:
         assert PatientProfile.objects.filter(user__username="ana").exists()
 
     def test_register_rejects_weak_password(self, api_client):
+        # Menos de 8 caracteres -> falla por longitud (política unificada: mínimo 8)
         response = api_client.post(
             "/api/v1/auth/register/",
-            {"firstName": "Ana", "lastName": "Perú", "email": "ana@mail.com", "username": "ana", "password": "123456"},
+            {"firstName": "Ana", "lastName": "Peru", "email": "ana@mail.com", "username": "ana", "password": "Abc12"},
             format="json",
         )
         assert response.status_code == 400
-        assert "fieldErrors" in response.data or "password" in response.data.get("fieldErrors", {})
-        assert "mayúscula" in str(response.data["fieldErrors"]["password"])
+        assert "password" in response.data.get("fieldErrors", {})
+
+    def test_register_rejects_password_without_uppercase(self, api_client):
+        response = api_client.post(
+            "/api/v1/auth/register/",
+            {"firstName": "Ana", "lastName": "Peru", "email": "ana2@mail.com", "username": "ana2", "password": "secreto12"},
+            format="json",
+        )
+        assert response.status_code == 400
+        assert "may" in str(response.data["fieldErrors"]["password"]).lower()
 
     def test_register_duplicate_email(self, api_client):
         from apps.tests.factories import UserFactory
